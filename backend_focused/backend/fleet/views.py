@@ -15,6 +15,7 @@ from .serializers import (
     MaintenanceHistorySerializer,
     MaintenanceRecordSerializer,
     MechanicSerializer,
+    MechanicWorkloadSerializer,
     OfficeSerializer,
     OfficeSummarySerializer,
     VehicleDetailSerializer,
@@ -72,6 +73,38 @@ class OfficeViewSet(viewsets.ModelViewSet):
 class MechanicViewSet(viewsets.ModelViewSet):
     queryset = Mechanic.objects.all()
     serializer_class = MechanicSerializer
+
+    @action(detail=False, methods=["get"], url_path="workload")
+    def workload(self, request):
+        """
+        Rank mechanics by current-year maintenance volume (busiest first).
+        """
+        year_start = date(date.today().year, 1, 1)
+        mechanics = (
+            Mechanic.objects.annotate(
+                maintenance_count_current_year=Count(
+                    "maintenance_records",
+                    filter=Q(maintenance_records__maintenance_date__gte=year_start),
+                ),
+                total_maintenance_cost_current_year=Coalesce(
+                    Sum(
+                        "maintenance_records__cost",
+                        filter=Q(
+                            maintenance_records__maintenance_date__gte=year_start
+                        ),
+                    ),
+                    Value(Decimal("0.00")),
+                    output_field=DecimalField(max_digits=12, decimal_places=2),
+                ),
+            )
+            .order_by(
+                "-maintenance_count_current_year",
+                "-total_maintenance_cost_current_year",
+                "name",
+            )
+        )
+        serializer = MechanicWorkloadSerializer(mechanics, many=True)
+        return Response(serializer.data)
 
 
 class VehicleViewSet(viewsets.ModelViewSet):

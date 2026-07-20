@@ -129,3 +129,12 @@ class VehicleDetailSerializer(serializers.ModelSerializer):
 
 class AssignVehicleSerializer(serializers.Serializer):
     office = serializers.PrimaryKeyRelatedField(queryset=Office.objects.all())
+
+
+class MechanicWorkloadSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    maintenance_count_current_year = serializers.IntegerField()
+    total_maintenance_cost_current_year = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+    )
