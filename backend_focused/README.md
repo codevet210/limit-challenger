@@ -1,14 +1,13 @@
 # Fleet Maintenance API
 
-REST API for managing a vehicle fleet, offices, mechanics, and maintenance history.
+REST API and React frontend for managing a vehicle fleet, offices, mechanics, and maintenance history.
 
-Built with **Python**, **Django**, and **Django REST Framework**. No authentication required.
+Built with **Python / Django / DRF** and **Next.js 16 / React 19 / MUI / React Query**.
 
 ## Stack
 
-- Django 5.2 + Django REST Framework
-- SQLite (default)
-- Faker (seed data)
+- Backend: Django 5.2, Django REST Framework, SQLite, Faker
+- Frontend: Next.js 16, React 19, Material UI, Axios, TanStack Query
 
 ## Getting started
 
@@ -30,8 +29,6 @@ python manage.py runserver 0.0.0.0:8000
 
 API base URL: `http://localhost:8000/api/`
 
-Browsable API is available in the browser at the same paths.
-
 ### Seed data
 
 ```bash
@@ -42,15 +39,25 @@ Defaults: 5 offices, 12 mechanics, 40 vehicles, ~120 maintenance records.
 
 Optional flags: `--offices`, `--mechanics`, `--vehicles`, `--records`, `--clear`.
 
-### Frontend (optional scaffold)
-
-A Next.js app exists under `frontend/` but is **not implemented** for this submission (backend-focused).
+### Frontend
 
 ```bash
 cd frontend
 npm install
+# NEXT_PUBLIC_API_BASE_URL defaults to http://localhost:8000/api
 npm run dev
 ```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+#### Frontend features
+
+- **Vehicles** — search filters synced to URL query params + CRUD + detail view (office, history, assign)
+- **Offices** — CRUD + **office summary** endpoint table
+- **Mechanics** — CRUD + workload ranking
+- **Needs service** — vehicles needing maintenance endpoint
+- Loading / empty / error states on data views
+- Duplicate VIN/plate check before create/update
 
 ## Running tests
 
@@ -137,23 +144,27 @@ Optional `exclude_id` ignores a vehicle (useful when editing).
 | Strip DRF auto-`UniqueValidator` on license plate | DRF’s conditional unique mapping incorrectly blocked inactive plate reuse; custom `validate()` enforces the real rule |
 | Plain JSON arrays for summary/workload | Matches the challenge examples and avoids pointless pagination for small result sets |
 | Seed command with deterministic Faker seed | Repeatable demo data for manual testing |
-| Backend-only frontend | Folder is `backend_focused`; effort prioritized on API design, queries, and tests (50% + quality weighting) |
+| URL-synced vehicle search filters | Shareable/filterable UX; matches evaluation criteria for query-param filters |
+| Office summary as the “extra” surface (+ needing-maintenance page) | Summary shows aggregation value; needing-maintenance supports a real ops workflow |
 
 ## Project layout
 
 ```text
 backend_focused/
-├── README.md                 # this file
+├── README.md
 ├── backend/
 │   ├── manage.py
 │   ├── requirements.txt
-│   ├── server/               # Django project settings
-│   └── fleet/                # domain app (models, API, seed, tests)
-└── frontend/                 # Next.js scaffold (not implemented)
+│   ├── server/
+│   └── fleet/                # models, API, seed, tests
+└── frontend/
+    ├── app/                  # Next.js routes (vehicles, offices, mechanics, needs service)
+    ├── components/
+    └── lib/                  # axios client + API helpers
 ```
 
 ## Evaluation notes
 
 - **Backend**: CRUD + all required custom endpoints, annotated aggregations, eager loading where it matters.
 - **Tests**: model constraints and high-value API behavior (`python manage.py test fleet`).
-- **Frontend**: not in scope for this submission.
+- **Frontend**: CRUD + vehicle search (URL filters) + office summary / needing-maintenance / workload views, with loading/empty/error handling.
