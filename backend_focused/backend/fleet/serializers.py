@@ -125,3 +125,7 @@ class VehicleDetailSerializer(serializers.ModelSerializer):
             "office",
             "maintenance_history",
         ]
+
+
+class AssignVehicleSerializer(serializers.Serializer):
+    office = serializers.PrimaryKeyRelatedField(queryset=Office.objects.all())

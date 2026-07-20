@@ -11,6 +11,7 @@ from rest_framework.response import Response
 
 from .models import MaintenanceRecord, Mechanic, Office, Vehicle
 from .serializers import (
+    AssignVehicleSerializer,
     MaintenanceHistorySerializer,
     MaintenanceRecordSerializer,
     MechanicSerializer,
@@ -117,6 +118,22 @@ class VehicleViewSet(viewsets.ModelViewSet):
             return self.get_paginated_response(serializer.data)
         serializer = MaintenanceHistorySerializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(detail=True, methods=["post"], url_path="assign")
+    def assign(self, request, pk=None):
+        """Move a vehicle to another office; only the office assignment is updated."""
+        vehicle = self.get_queryset().filter(pk=pk).first()
+        if vehicle is None:
+            return Response(
+                {"detail": "Not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = AssignVehicleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        vehicle.office = serializer.validated_data["office"]
+        vehicle.save(update_fields=["office"])
+        return Response(VehicleSerializer(vehicle).data)
 
     @action(detail=False, methods=["get"], url_path="search")
     def search(self, request):
