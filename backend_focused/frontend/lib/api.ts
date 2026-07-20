@@ -1,5 +1,6 @@
 import { apiClient } from './api-client';
 import type {
+  AuthUser,
   DuplicateCheckResult,
   Mechanic,
   MechanicWorkload,
@@ -24,6 +25,18 @@ function toQuery(params: Record<string, string | undefined>) {
 }
 
 export const api = {
+  login: async (username: string, password: string) => {
+    const { data } = await apiClient.post<{ access: string; refresh: string }>(
+      '/auth/token/',
+      { username, password },
+    );
+    return data;
+  },
+  me: async () => {
+    const { data } = await apiClient.get<AuthUser>('/auth/me/');
+    return data;
+  },
+
   // Offices
   listOffices: async (page = 1) => {
     const { data } = await apiClient.get<Paginated<Office>>(`/offices/${toQuery({ page: String(page) })}`);

@@ -36,6 +36,7 @@ export default function VehicleTable({
         border: 1,
         borderColor: 'divider',
         borderRadius: 2,
+        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
       }}
     >
       <Table size="small">

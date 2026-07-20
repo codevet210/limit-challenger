@@ -14,6 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
+import PageHeader from '@/components/PageHeader';
 import Pager from '@/components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '@/components/Status';
 import { api, getApiErrorMessage } from '@/lib/api';
@@ -27,15 +28,11 @@ export default function NeedingMaintenancePage() {
 
   return (
     <Stack spacing={3}>
-      <Box>
-        <Typography variant="h4" fontWeight={700}>
-          Needs service
-        </Typography>
-        <Typography color="text.secondary">
-          Active vehicles with no maintenance history, or last service more than 365 days ago.
-          Ordered oldest first.
-        </Typography>
-      </Box>
+      <PageHeader
+        eyebrow="Operations"
+        title="Needs service"
+        description="Active vehicles with no maintenance history, or last service more than 365 days ago. Ordered oldest first."
+      />
 
       {query.isLoading ? <LoadingState /> : null}
       {query.isError ? (
@@ -59,6 +56,7 @@ export default function NeedingMaintenancePage() {
               border: 1,
               borderColor: 'divider',
               borderRadius: 2,
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
             }}
           >
             <Table size="small">
@@ -79,7 +77,7 @@ export default function NeedingMaintenancePage() {
                     <TableCell>{vehicle.license_plate}</TableCell>
                     <TableCell>
                       {vehicle.last_maintenance ?? (
-                        <Typography component="span" color="warning.main" fontWeight={600}>
+                        <Typography component="span" color="warning.main" fontWeight={700}>
                           Never
                         </Typography>
                       )}

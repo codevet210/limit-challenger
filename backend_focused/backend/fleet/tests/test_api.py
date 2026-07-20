@@ -1,15 +1,22 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from fleet.models import MaintenanceRecord, Mechanic, Office, Vehicle
 
+User = get_user_model()
+
 
 class FleetAPITestCase(APITestCase):
     @classmethod
     def setUpTestData(cls):
+        cls.user = User.objects.create_user(
+            username="tester",
+            password="testpass123",
+        )
         cls.office_a = Office.objects.create(name="Austin Depot", city="Austin")
         cls.office_b = Office.objects.create(name="Chicago Central", city="Chicago")
 
@@ -103,6 +110,33 @@ class FleetAPITestCase(APITestCase):
             cost=Decimal("50.00"),
             notes="stale",
         )
+
+    def setUp(self):
+        self.client.force_authenticate(user=self.user)
+
+
+class AuthAPITests(APITestCase):
+    def test_token_login_and_me(self):
+        User.objects.create_user(username="demo", password="demo1234")
+        token_response = self.client.post(
+            "/api/auth/token/",
+            {"username": "demo", "password": "demo1234"},
+            format="json",
+        )
+        self.assertEqual(token_response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", token_response.data)
+        self.assertIn("refresh", token_response.data)
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {token_response.data['access']}"
+        )
+        me = self.client.get("/api/auth/me/")
+        self.assertEqual(me.status_code, status.HTTP_200_OK)
+        self.assertEqual(me.data["username"], "demo")
+
+    def test_protected_endpoint_requires_auth(self):
+        response = self.client.get("/api/offices/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 class OfficeSummaryAPITests(FleetAPITestCase):

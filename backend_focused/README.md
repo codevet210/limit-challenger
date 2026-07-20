@@ -6,7 +6,7 @@ Built with **Python / Django / DRF** and **Next.js 16 / React 19 / MUI / React Q
 
 ## Stack
 
-- Backend: Django 5.2, Django REST Framework, SQLite, Faker
+- Backend: Django 5.2, Django REST Framework, SimpleJWT, SQLite, Faker
 - Frontend: Next.js 16, React 19, Material UI, Axios, TanStack Query
 
 ## Getting started
@@ -36,8 +36,30 @@ python manage.py seed_data --clear
 ```
 
 Defaults: 5 offices, 12 mechanics, 40 vehicles, ~120 maintenance records.
+Also creates demo login: **`demo` / `demo1234`**.
 
 Optional flags: `--offices`, `--mechanics`, `--vehicles`, `--records`, `--clear`.
+
+### Authentication (JWT)
+
+All fleet API endpoints require a Bearer access token.
+
+```http
+POST /api/auth/token/
+{"username": "demo", "password": "demo1234"}
+```
+
+```http
+POST /api/auth/token/refresh/
+{"refresh": "<refresh_token>"}
+```
+
+```http
+GET /api/auth/me/
+Authorization: Bearer <access_token>
+```
+
+The frontend stores tokens in `localStorage`, attaches them to requests, and refreshes on 401.
 
 ### Frontend
 
@@ -52,11 +74,12 @@ Open [http://localhost:3000](http://localhost:3000).
 
 #### Frontend features
 
+- **Login** — JWT sign-in with demo credentials
 - **Vehicles** — search filters synced to URL query params + CRUD + detail view (office, history, assign)
 - **Offices** — CRUD + **office summary** endpoint table
 - **Mechanics** — CRUD + workload ranking
 - **Needs service** — vehicles needing maintenance endpoint
-- Loading / empty / error states on data views
+- Loading / empty / error states, toast feedback, protected routes
 - Duplicate VIN/plate check before create/update
 
 ## Running tests
@@ -84,6 +107,9 @@ List endpoints are paginated (`page`, page size 10).
 
 | Method | Path | Description |
 |--------|------|-------------|
+| `POST` | `/api/auth/token/` | Obtain JWT access + refresh |
+| `POST` | `/api/auth/token/refresh/` | Refresh access token |
+| `GET` | `/api/auth/me/` | Current authenticated user |
 | `GET` | `/api/offices/summary/` | Active vehicle count, last-12-month maintenance cost, last maintenance date per office |
 | `GET` | `/api/vehicles/search/` | Filter by `office`, `active`, `make`, `model`, `maintenance_date_from`, `maintenance_date_to`, `mechanic_certification_number` |
 | `GET` | `/api/vehicles/{id}/details/` | Vehicle + office + full maintenance history with nested mechanics |
@@ -124,7 +150,7 @@ Optional `exclude_id` ignores a vehicle (useful when editing).
 
 ## Assumptions
 
-1. **No authentication** — as allowed by the challenge brief.
+1. **JWT authentication is required** for all fleet endpoints (bonus requirement implemented).
 2. **“Last 12 months”** for office summary means a rolling 365-day window from today, not a calendar year.
 3. **“Current year”** for mechanic workload means the calendar year (`YYYY-01-01` → today).
 4. **“More than 365 days ago”** for needing-maintenance uses a strict `< today - 365 days` comparison.
@@ -146,6 +172,7 @@ Optional `exclude_id` ignores a vehicle (useful when editing).
 | Seed command with deterministic Faker seed | Repeatable demo data for manual testing |
 | URL-synced vehicle search filters | Shareable/filterable UX; matches evaluation criteria for query-param filters |
 | Office summary as the “extra” surface (+ needing-maintenance page) | Summary shows aggregation value; needing-maintenance supports a real ops workflow |
+| SimpleJWT + localStorage tokens | Fast bonus auth without custom user model; refresh interceptor keeps sessions usable |
 
 ## Project layout
 

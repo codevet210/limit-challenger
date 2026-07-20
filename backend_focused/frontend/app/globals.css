@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  --background: #eef2f7;
+  --background: #e8eef5;
   --foreground: #0f172a;
 }
 
@@ -17,4 +17,12 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), 'Segoe UI', sans-serif;
   margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(11, 95, 255, 0.18);
 }

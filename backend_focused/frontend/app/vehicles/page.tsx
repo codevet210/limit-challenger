@@ -1,22 +1,25 @@
 'use client';
 
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import { Button, Stack, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import PageHeader from '@/components/PageHeader';
 import Pager from '@/components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '@/components/Status';
 import VehicleFilters from '@/components/vehicles/VehicleFilters';
 import VehicleFormDialog from '@/components/vehicles/VehicleFormDialog';
 import VehicleTable from '@/components/vehicles/VehicleTable';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { useToast } from '@/lib/toast-context';
 import type { Office, Vehicle, VehicleSearchParams } from '@/lib/types';
 
 function VehiclesPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const { notify } = useToast();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Vehicle | null>(null);
@@ -63,7 +66,9 @@ function VehiclesPageContent() {
     onSuccess: async () => {
       setDeleting(null);
       await queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+      notify('Vehicle deleted');
     },
+    onError: (err) => notify(getApiErrorMessage(err), 'error'),
   });
 
   const officesById = useMemo(() => {
@@ -84,31 +89,24 @@ function VehiclesPageContent() {
 
   return (
     <Stack spacing={3}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ sm: 'center' }}
-        spacing={2}
-      >
-        <Box>
-          <Typography variant="h4" fontWeight={700} letterSpacing="-0.02em">
-            Vehicles
-          </Typography>
-          <Typography color="text.secondary">
-            Search the fleet with filters synced to the URL, then create or edit records.
-          </Typography>
-        </Box>
-        <Button
-          variant="contained"
-          onClick={() => {
-            setEditing(null);
-            setFormOpen(true);
-          }}
-          disabled={!officesQuery.data?.length}
-        >
-          Add vehicle
-        </Button>
-      </Stack>
+      <PageHeader
+        eyebrow="Fleet"
+        title="Vehicles"
+        description="Search the fleet with filters synced to the URL, then create or edit records."
+        action={
+          <Button
+            variant="contained"
+            size="large"
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+            disabled={!officesQuery.data?.length}
+          >
+            Add vehicle
+          </Button>
+        }
+      />
 
       {officesQuery.isError || mechanicsQuery.isError ? (
         <ErrorState
@@ -192,7 +190,10 @@ function VehiclesPageContent() {
         offices={officesQuery.data ?? []}
         vehicle={editing}
         onClose={() => setFormOpen(false)}
-        onSaved={() => queryClient.invalidateQueries({ queryKey: ['vehicles'] })}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+          notify(editing ? 'Vehicle updated' : 'Vehicle created');
+        }}
       />
 
       <ConfirmDialog
@@ -207,10 +208,6 @@ function VehiclesPageContent() {
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
       />
-
-      {deleteMutation.isError ? (
-        <Alert severity="error">{getApiErrorMessage(deleteMutation.error)}</Alert>
-      ) : null}
     </Stack>
   );
 }

@@ -3,6 +3,8 @@
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PropsWithChildren, useMemo, useState } from 'react';
+import { AuthProvider } from '@/lib/auth-context';
+import { ToastProvider } from '@/lib/toast-context';
 
 function useTheme() {
   return useMemo(
@@ -12,37 +14,68 @@ function useTheme() {
           mode: 'light',
           primary: {
             main: '#0b5fff',
-            dark: '#0043ce',
+            dark: '#0847c7',
+            light: '#4d8bff',
           },
           secondary: {
             main: '#0f766e',
+            dark: '#0b5a54',
           },
+          success: { main: '#15803d' },
+          warning: { main: '#b45309' },
+          error: { main: '#b91c1c' },
           background: {
-            default: '#eef2f7',
+            default: '#e8eef5',
             paper: '#ffffff',
           },
           text: {
             primary: '#0f172a',
-            secondary: '#475569',
+            secondary: '#64748b',
           },
+          divider: 'rgba(15, 23, 42, 0.1)',
         },
         typography: {
           fontFamily: 'var(--font-geist-sans), "Segoe UI", sans-serif',
-          h4: { fontWeight: 700 },
-          h6: { fontWeight: 600 },
+          h4: { fontWeight: 800 },
+          h5: { fontWeight: 750 },
+          h6: { fontWeight: 700 },
+          button: { fontWeight: 700 },
         },
-        shape: { borderRadius: 10 },
+        shape: { borderRadius: 12 },
         components: {
           MuiButton: {
             styleOverrides: {
-              root: { textTransform: 'none', fontWeight: 600 },
+              root: {
+                textTransform: 'none',
+                borderRadius: 10,
+                boxShadow: 'none',
+                '&:hover': { boxShadow: 'none' },
+              },
+              contained: {
+                paddingInline: 18,
+              },
+            },
+          },
+          MuiPaper: {
+            styleOverrides: {
+              root: {
+                backgroundImage: 'none',
+              },
             },
           },
           MuiTableCell: {
             styleOverrides: {
               head: {
                 fontWeight: 700,
-                backgroundColor: '#f8fafc',
+                backgroundColor: '#f1f5f9',
+                color: '#334155',
+              },
+            },
+          },
+          MuiOutlinedInput: {
+            styleOverrides: {
+              root: {
+                backgroundColor: '#fff',
               },
             },
           },
@@ -71,7 +104,9 @@ export default function Providers({ children }: PropsWithChildren) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        {children}
+        <AuthProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

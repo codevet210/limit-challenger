@@ -2,11 +2,14 @@ from datetime import date, timedelta
 from decimal import Decimal
 import random
 
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from faker import Faker
 
 from fleet.models import MaintenanceRecord, Mechanic, Office, Vehicle
+
+User = get_user_model()
 
 MAINTENANCE_TYPES = [
     "Oil Change",
@@ -83,6 +86,7 @@ class Command(BaseCommand):
             Mechanic.objects.all().delete()
             Office.objects.all().delete()
 
+        self._ensure_demo_user()
         offices = self._create_offices(fake, options["offices"])
         mechanics = self._create_mechanics(fake, options["mechanics"])
         vehicles = self._create_vehicles(fake, offices, options["vehicles"])
@@ -99,9 +103,27 @@ class Command(BaseCommand):
                 f"{len(offices)} offices, "
                 f"{len(mechanics)} mechanics, "
                 f"{len(vehicles)} vehicles, "
-                f"{len(records)} maintenance records."
+                f"{len(records)} maintenance records. "
+                "Demo login: demo / demo1234"
             )
         )
+
+    def _ensure_demo_user(self) -> None:
+        user, created = User.objects.get_or_create(
+            username="demo",
+            defaults={
+                "email": "demo@fleettrack.local",
+                "first_name": "Demo",
+                "last_name": "Operator",
+            },
+        )
+        user.set_password("demo1234")
+        user.is_staff = True
+        user.save()
+        if created:
+            self.stdout.write("Created demo user (demo / demo1234)")
+        else:
+            self.stdout.write("Updated demo user password (demo / demo1234)")
 
     def _create_offices(self, fake: Faker, count: int) -> list[Office]:
         offices = []
