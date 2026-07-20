@@ -1,173 +1,65 @@
-# Fleet Maintenance API Take-home Challenge
+# Fleet Maintenance API
 
-Build a REST API for managing a fleet of vehicles and their maintenance history.
+REST API and React frontend for managing a vehicle fleet, offices, mechanics, and maintenance history.
 
-Use Python, Django and Django REST Framework.
+Built with **Python / Django / DRF** and **Next.js 16 / React 19 / MUI / React Query**.
 
-The API does not need authentication or a frontend.
+## Stack
 
-## Domain
+- Backend: Django 5.2, Django REST Framework, SimpleJWT, SQLite, Faker
+- Frontend: Next.js 16, React 19, Material UI, Axios, TanStack Query
 
-A company owns vehicles that are assigned to offices around the country.
-Vehicles periodically receive maintenance services performed by mechanics.
-A vehicle may have many maintenance records.
-A mechanic may service many vehicles.
-Each office has many vehicles.
-
-Offices
-
-An office has:
-* name
-* city
-
-Vehicles
-
-A vehicle has:
-* VIN (Vehicle Identification Number)
-* license plate
-* make
-* model
-* year
-* office
-* active flag
-
-A VIN must uniquely identify a vehicle.
-A license plate cannot be shared by two active vehicles.
-
-Provide CRUD endpoints.
-
-A mechanic has:
-
-name
-certification number
-active flag
-
-Provide CRUD endpoints.
-
-Maintenance Records
-
-A maintenance record contains:
-
-vehicle
-mechanic
-maintenance date
-maintenance type
-cost
-notes
-
-Provide CRUD endpoints.
-
-## API endpoints
-
-1. CRUD endpoints for offices, vehicles, mechanics and maintenance records.
-
-2. Office summary
-
-It should return every office together with:
-* number of active vehicles
-* total maintenance cost during the last 12 months
-* date of the most recent maintenance performed on any vehicle in that office
-
-Example:
-[
-    {
-        "name": "New York",
-        "city": "New York",
-        "active_vehicle_count": 42,
-        "maintenance_cost_last_year": 81250.50,
-        "last_maintenance": "2025-02-18"
-    }
-]
-
-3. Vehicle search
-
-It should support optional filtering by any combination of:
-
-* office
-* active/inactive
-* make
-* model
-* maintenance performed between two dates
-* mechanic certification number
-
-4. Vehicle details
-
-Return vehicle details together with:
-* office information
-* complete maintenance history
-* mechanic information for each maintenance record
-
-The endpoint should perform well when a vehicle has hundreds of maintenance records.
-
-5. Vehicle maintenance history
-
-Provide an endpoint that returns the maintenance history for a single vehicle ordered from newest to oldest.
-
-6. Assign vehicle
-
-Provide an endpoint that moves a vehicle from one office to another.
-
-The endpoint should record only the new office assignment.
-
-7. Mechanic workload
-
-It should return:
-* mechanic name
-* number of maintenance records completed during the current year
-* total maintenance cost of work performed during the current year
-
-Order mechanics from busiest to least busy.
-
-8. Vehicles needing maintenance
-
-It should return all active vehicles that satisfy either of the following:
-* have never received maintenance
-* last maintenance was more than 365 days ago
-
-Order by oldest maintenance first.
-
-9. Duplicate vehicle check
-
-Given VIN and license plate, it should return whether another conflicting vehicle already exists and identifies the conflicting fields.
-
-Example:
-
-{
-    "conflicts": [
-        "vin",
-        "license_plate"
-    ]
-}
-
-## Front-end
-
-If you know React, implement a front-end that uses the CRUD endpoints, the vehicle search one 
-and another endpoint you choose.
-
-The Next.js 16 + React 19 app in `frontend/` is pre-wired for this challenge. Material UI handles
-layout, axios powers HTTP requests, and `@tanstack/react-query` is ready for data fetching. 
-
-## Error Handling
-
-Return appropriate HTTP status codes for invalid requests.
-Validation errors should include meaningful messages.
-
-## Project Structure
-
-- `backend/`: Empty Django project.
-- `frontend/`: Empty Next.js app.
-
-## Getting Started
+## Getting started
 
 ### Backend
 
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+
+# Windows (Git Bash) / macOS / Linux
+source .venv/Scripts/activate   # Windows Git Bash
+# source .venv/bin/activate     # macOS / Linux
+
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py seed_data --clear
 python manage.py runserver 0.0.0.0:8000
 ```
+
+API base URL: `http://localhost:8000/api/`
+
+### Seed data
+
+```bash
+python manage.py seed_data --clear
+```
+
+Defaults: 5 offices, 12 mechanics, 40 vehicles, ~120 maintenance records.
+Also creates demo login: **`demo` / `demo1234`**.
+
+Optional flags: `--offices`, `--mechanics`, `--vehicles`, `--records`, `--clear`.
+
+### Authentication (JWT)
+
+All fleet API endpoints require a Bearer access token.
+
+```http
+POST /api/auth/token/
+{"username": "demo", "password": "demo1234"}
+```
+
+```http
+POST /api/auth/token/refresh/
+{"refresh": "<refresh_token>"}
+```
+
+```http
+GET /api/auth/me/
+Authorization: Bearer <access_token>
+```
+
+The frontend stores tokens in `localStorage`, attaches them to requests, and refreshes on 401.
 
 ### Frontend
 
@@ -178,28 +70,128 @@ npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000` in your web browser to run it.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Deliverables
+#### Frontend features
 
-source code
-database migrations
-a Django management command that fills the database with dummy data to make manually testing your app easier (suggestion: use the faker Python library)
-README describing:
-  how to run the project
-  how to run tests
-  assumptions made
-  chosen tradeoffs  
-if front-end was implemented, record and share a brief video (max 2 minutes) demonstrating the frontend working end-to-end with the backend.
+- **Login** — JWT sign-in with demo credentials
+- **Vehicles** — search filters synced to URL query params + CRUD + detail view (office, history, assign)
+- **Offices** — CRUD + **office summary** endpoint table
+- **Mechanics** — CRUD + workload ranking
+- **Needs service** — vehicles needing maintenance endpoint
+- Loading / empty / error states, toast feedback, protected routes
+- Duplicate VIN/plate check before create/update
 
-## Evaluation Criteria
+## Running tests
 
-- **Backend (50%)** – API design, database queries performance, appropriate use of Django and Django Rest Framework
-- **Frontend (25%)** – UX clarity, filter UX tied to query params, state/data management, handling
-  of loading/empty/error cases, and overall polish.
-- **Code Quality (15%)** – Code structure, testing where it adds value, documentation/readability, naming
-- **Product Thinking (10%)** – Workflow clarity, assumptions noted, and thoughtful UX details (if front-end is implemented)
+```bash
+cd backend
+source .venv/Scripts/activate
+python manage.py test fleet
+```
 
-## Optional Bonus
+## API overview
 
-Authentication using JWT is not required but welcome if time allows.
+### CRUD
+
+| Resource | Endpoints |
+|----------|-----------|
+| Offices | `GET/POST /api/offices/`, `GET/PUT/PATCH/DELETE /api/offices/{id}/` |
+| Mechanics | `GET/POST /api/mechanics/`, `GET/PUT/PATCH/DELETE /api/mechanics/{id}/` |
+| Vehicles | `GET/POST /api/vehicles/`, `GET/PUT/PATCH/DELETE /api/vehicles/{id}/` |
+| Maintenance records | `GET/POST /api/maintenance-records/`, `GET/PUT/PATCH/DELETE /api/maintenance-records/{id}/` |
+
+List endpoints are paginated (`page`, page size 10).
+
+### Custom endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/api/auth/token/` | Obtain JWT access + refresh |
+| `POST` | `/api/auth/token/refresh/` | Refresh access token |
+| `GET` | `/api/auth/me/` | Current authenticated user |
+| `GET` | `/api/offices/summary/` | Active vehicle count, last-12-month maintenance cost, last maintenance date per office |
+| `GET` | `/api/vehicles/search/` | Filter by `office`, `active`, `make`, `model`, `maintenance_date_from`, `maintenance_date_to`, `mechanic_certification_number` |
+| `GET` | `/api/vehicles/{id}/details/` | Vehicle + office + full maintenance history with nested mechanics |
+| `GET` | `/api/vehicles/{id}/maintenance-history/` | History newest → oldest (paginated) |
+| `POST` | `/api/vehicles/{id}/assign/` | Body: `{"office": <id>}` — updates office only |
+| `GET` | `/api/mechanics/workload/` | Current-year record count + cost, busiest first |
+| `GET` | `/api/vehicles/needing-maintenance/` | Active vehicles never maintained or last service > 365 days ago |
+| `POST` | `/api/vehicles/check-duplicates/` | Body: `{"vin", "license_plate"}` → `{"conflicts": [...]}` |
+
+#### Search example
+
+```http
+GET /api/vehicles/search/?office=1&active=true&make=Ford&maintenance_date_from=2025-01-01&mechanic_certification_number=CERT-0001
+```
+
+#### Duplicate check example
+
+```http
+POST /api/vehicles/check-duplicates/
+Content-Type: application/json
+
+{"vin": "1HGCM82633A004352", "license_plate": "ABC-123"}
+```
+
+```json
+{"conflicts": ["vin", "license_plate"]}
+```
+
+Optional `exclude_id` ignores a vehicle (useful when editing).
+
+## Domain rules
+
+- **VIN** is globally unique.
+- **License plate** is unique among **active** vehicles only (inactive vehicles may reuse a plate).
+- Mechanic **certification number** is unique.
+- Offices use `PROTECT` on vehicle assignment (cannot delete an office that still has vehicles).
+- Mechanics use `PROTECT` on maintenance records; deleting a vehicle cascades its maintenance history.
+
+## Assumptions
+
+1. **JWT authentication is required** for all fleet endpoints (bonus requirement implemented).
+2. **“Last 12 months”** for office summary means a rolling 365-day window from today, not a calendar year.
+3. **“Current year”** for mechanic workload means the calendar year (`YYYY-01-01` → today).
+4. **“More than 365 days ago”** for needing-maintenance uses a strict `< today - 365 days` comparison.
+5. License-plate conflicts in duplicate-check follow the same rule as persistence: only **active** vehicles conflict.
+6. Vehicle search `make` / `model` filters are case-insensitive exact matches.
+7. Assign-vehicle records only the new office FK (no transfer history table), matching the brief.
+8. SQLite is acceptable for local development and evaluation; indexes are still defined for the query patterns used by custom endpoints.
+
+## Tradeoffs
+
+| Choice | Why |
+|--------|-----|
+| Custom `@action` endpoints on viewsets | Keeps related routes next to each resource without a large urls.py |
+| Manual search filtering (no django-filter) | Avoids an extra dependency; filters are few and explicit |
+| `select_related` / `prefetch_related` on details | Keeps vehicle details at ~2 queries even with hundreds of history rows |
+| Paginated history endpoint + full history on details | History list stays light for UI paging; details still satisfy “complete history” |
+| Strip DRF auto-`UniqueValidator` on license plate | DRF’s conditional unique mapping incorrectly blocked inactive plate reuse; custom `validate()` enforces the real rule |
+| Plain JSON arrays for summary/workload | Matches the challenge examples and avoids pointless pagination for small result sets |
+| Seed command with deterministic Faker seed | Repeatable demo data for manual testing |
+| URL-synced vehicle search filters | Shareable/filterable UX; matches evaluation criteria for query-param filters |
+| Office summary as the “extra” surface (+ needing-maintenance page) | Summary shows aggregation value; needing-maintenance supports a real ops workflow |
+| SimpleJWT + localStorage tokens | Fast bonus auth without custom user model; refresh interceptor keeps sessions usable |
+
+## Project layout
+
+```text
+backend_focused/
+├── README.md
+├── backend/
+│   ├── manage.py
+│   ├── requirements.txt
+│   ├── server/
+│   └── fleet/                # models, API, seed, tests
+└── frontend/
+    ├── app/                  # Next.js routes (vehicles, offices, mechanics, needs service)
+    ├── components/
+    └── lib/                  # axios client + API helpers
+```
+
+## Evaluation notes
+
+- **Backend**: CRUD + all required custom endpoints, annotated aggregations, eager loading where it matters.
+- **Tests**: model constraints and high-value API behavior (`python manage.py test fleet`).
+- **Frontend**: CRUD + vehicle search (URL filters) + office summary / needing-maintenance / workload views, with loading/empty/error handling.
