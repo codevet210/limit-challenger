@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db.models import Count, DecimalField, Max, Prefetch, Q, Sum, Value
+from django.db.models import Count, DecimalField, F, Max, Prefetch, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from .models import MaintenanceRecord, Mechanic, Office, Vehicle
 from .serializers import (
     AssignVehicleSerializer,
+    DuplicateVehicleCheckSerializer,
     MaintenanceHistorySerializer,
     MaintenanceRecordSerializer,
     MechanicSerializer,
@@ -19,6 +20,7 @@ from .serializers import (
     OfficeSerializer,
     OfficeSummarySerializer,
     VehicleDetailSerializer,
+    VehicleNeedingMaintenanceSerializer,
     VehicleSerializer,
 )
 
@@ -167,6 +169,58 @@ class VehicleViewSet(viewsets.ModelViewSet):
         vehicle.office = serializer.validated_data["office"]
         vehicle.save(update_fields=["office"])
         return Response(VehicleSerializer(vehicle).data)
+
+    @action(detail=False, methods=["post"], url_path="check-duplicates")
+    def check_duplicates(self, request):
+        """
+        Given VIN and license plate, return which fields conflict with
+        an existing vehicle. License plate conflicts only against active vehicles.
+        """
+        serializer = DuplicateVehicleCheckSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        vin = serializer.validated_data["vin"]
+        license_plate = serializer.validated_data["license_plate"]
+        exclude_id = serializer.validated_data.get("exclude_id")
+
+        vin_qs = Vehicle.objects.filter(vin__iexact=vin)
+        plate_qs = Vehicle.objects.filter(
+            license_plate__iexact=license_plate,
+            active=True,
+        )
+        if exclude_id is not None:
+            vin_qs = vin_qs.exclude(pk=exclude_id)
+            plate_qs = plate_qs.exclude(pk=exclude_id)
+
+        conflicts = []
+        if vin_qs.exists():
+            conflicts.append("vin")
+        if plate_qs.exists():
+            conflicts.append("license_plate")
+
+        return Response({"conflicts": conflicts})
+
+    @action(detail=False, methods=["get"], url_path="needing-maintenance")
+    def needing_maintenance(self, request):
+        """
+        Active vehicles with no maintenance, or last maintenance older than 365 days.
+        Ordered by oldest last-maintenance first (never maintained first).
+        """
+        cutoff = date.today() - timedelta(days=365)
+        queryset = (
+            Vehicle.objects.filter(active=True)
+            .select_related("office")
+            .annotate(last_maintenance=Max("maintenance_records__maintenance_date"))
+            .filter(Q(last_maintenance__isnull=True) | Q(last_maintenance__lt=cutoff))
+            .order_by(F("last_maintenance").asc(nulls_first=True), "id")
+        )
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = VehicleNeedingMaintenanceSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = VehicleNeedingMaintenanceSerializer(queryset, many=True)
+        return Response(serializer.data)
 
     @action(detail=False, methods=["get"], url_path="search")
     def search(self, request):

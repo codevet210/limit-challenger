@@ -138,3 +138,28 @@ class MechanicWorkloadSerializer(serializers.Serializer):
         max_digits=12,
         decimal_places=2,
     )
+
+
+class VehicleNeedingMaintenanceSerializer(serializers.ModelSerializer):
+    last_maintenance = serializers.DateField(allow_null=True, read_only=True)
+
+    class Meta:
+        model = Vehicle
+        fields = [
+            "id",
+            "vin",
+            "license_plate",
+            "make",
+            "model",
+            "year",
+            "office",
+            "active",
+            "last_maintenance",
+        ]
+
+
+class DuplicateVehicleCheckSerializer(serializers.Serializer):
+    vin = serializers.CharField(max_length=17)
+    license_plate = serializers.CharField(max_length=20)
+    # Optional: ignore this vehicle when checking (useful for updates).
+    exclude_id = serializers.IntegerField(required=False, allow_null=True)
