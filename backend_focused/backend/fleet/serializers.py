@@ -87,3 +87,41 @@ class OfficeSummarySerializer(serializers.Serializer):
         decimal_places=2,
     )
     last_maintenance = serializers.DateField(allow_null=True)
+
+
+class MaintenanceHistorySerializer(serializers.ModelSerializer):
+    mechanic = MechanicSerializer(read_only=True)
+
+    class Meta:
+        model = MaintenanceRecord
+        fields = [
+            "id",
+            "maintenance_date",
+            "maintenance_type",
+            "cost",
+            "notes",
+            "mechanic",
+        ]
+
+
+class VehicleDetailSerializer(serializers.ModelSerializer):
+    office = OfficeSerializer(read_only=True)
+    maintenance_history = MaintenanceHistorySerializer(
+        source="maintenance_records",
+        many=True,
+        read_only=True,
+    )
+
+    class Meta:
+        model = Vehicle
+        fields = [
+            "id",
+            "vin",
+            "license_plate",
+            "make",
+            "model",
+            "year",
+            "active",
+            "office",
+            "maintenance_history",
+        ]
