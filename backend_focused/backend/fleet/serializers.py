@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 
 from .models import MaintenanceRecord, Mechanic, Office, Vehicle
 
@@ -27,6 +28,17 @@ class VehicleSerializer(serializers.ModelSerializer):
             "year",
             "office",
             "active",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # DRF maps UniqueConstraint(condition=active=True) to UniqueValidator on a
+        # filtered queryset, which incorrectly blocks inactive vehicles from
+        # reusing an active plate. Enforce the rule in validate() instead.
+        self.fields["license_plate"].validators = [
+            validator
+            for validator in self.fields["license_plate"].validators
+            if not isinstance(validator, UniqueValidator)
         ]
 
     def validate(self, attrs):
