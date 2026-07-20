@@ -76,3 +76,14 @@ class MaintenanceRecordSerializer(serializers.ModelSerializer):
             "cost",
             "notes",
         ]
+
+
+class OfficeSummarySerializer(serializers.Serializer):
+    name = serializers.CharField()
+    city = serializers.CharField()
+    active_vehicle_count = serializers.IntegerField()
+    maintenance_cost_last_year = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+    )
+    last_maintenance = serializers.DateField(allow_null=True)
