@@ -17,7 +17,7 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
-import Link from 'next/link';
+import NextLink from '@/components/NextLink';
 import { usePathname, useRouter } from 'next/navigation';
 import { PropsWithChildren, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
@@ -36,9 +36,9 @@ export default function AppShell({ children }: PropsWithChildren) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   const isLogin = pathname.startsWith('/login');
-  const current = nav.findIndex(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
+  const activeHref =
+    nav.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.href ??
+    false;
 
   useEffect(() => {
     if (loading || isLogin) return;
@@ -102,7 +102,7 @@ export default function AppShell({ children }: PropsWithChildren) {
               FT
             </Box>
             <Typography
-              component={Link}
+              component={NextLink}
               href="/vehicles"
               variant="h6"
               color="text.primary"
@@ -113,7 +113,8 @@ export default function AppShell({ children }: PropsWithChildren) {
           </Stack>
 
           <Tabs
-            value={current === -1 ? false : current}
+            value={activeHref}
+            onChange={(_, href) => router.push(String(href))}
             textColor="primary"
             indicatorColor="primary"
             variant="scrollable"
@@ -127,8 +128,7 @@ export default function AppShell({ children }: PropsWithChildren) {
             {nav.map((item) => (
               <Tab
                 key={item.href}
-                component={Link}
-                href={item.href}
+                value={item.href}
                 label={item.label}
                 sx={{ textTransform: 'none' }}
               />

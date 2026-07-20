@@ -48,11 +48,7 @@ export default function OfficesPage() {
   useEffect(() => {
     if (!formOpen) return;
     setFormError(null);
-    setForm(
-      editing
-        ? { name: editing.name, city: editing.city }
-        : { name: '', city: '' },
-    );
+    setForm(editing ? { name: editing.name, city: editing.city } : { name: '', city: '' });
   }, [formOpen, editing]);
 
   const saveMutation = useMutation({
@@ -221,7 +217,12 @@ export default function OfficesPage() {
         ) : null}
       </Box>
 
-      <Dialog open={formOpen} onClose={saveMutation.isPending ? undefined : () => setFormOpen(false)} fullWidth maxWidth="xs">
+      <Dialog
+        open={formOpen}
+        onClose={saveMutation.isPending ? undefined : () => setFormOpen(false)}
+        fullWidth
+        maxWidth="xs"
+      >
         <DialogTitle>{editing ? 'Edit office' : 'Add office'}</DialogTitle>
         <DialogContent>
           <Stack component="form" id="office-form" onSubmit={submit} spacing={2} pt={1}>
@@ -244,7 +245,12 @@ export default function OfficesPage() {
           <Button onClick={() => setFormOpen(false)} disabled={saveMutation.isPending}>
             Cancel
           </Button>
-          <Button type="submit" form="office-form" variant="contained" disabled={saveMutation.isPending}>
+          <Button
+            type="submit"
+            form="office-form"
+            variant="contained"
+            disabled={saveMutation.isPending}
+          >
             {editing ? 'Save' : 'Create'}
           </Button>
         </DialogActions>
@@ -254,9 +260,7 @@ export default function OfficesPage() {
         open={Boolean(deleting)}
         title="Delete office?"
         description={
-          deleting
-            ? `Delete ${deleting.name}? This fails if vehicles are still assigned.`
-            : ''
+          deleting ? `Delete ${deleting.name}? This fails if vehicles are still assigned.` : ''
         }
         loading={deleteMutation.isPending}
         onClose={() => setDeleting(null)}
